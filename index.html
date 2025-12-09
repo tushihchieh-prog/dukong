@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 中歐蜜月之旅 • 專屬行程版</title>
+    <!-- 1. 引入 React 和 ReactDOM (核心引擎) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- 2. 引入 Babel (讓瀏覽器看懂 JSX) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        input, textarea {
+            transition: all 0.2s;
+        }
+        input:focus, textarea:focus {
+            outline: 2px solid #fb7185;
+            border-radius: 4px;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div id="root"></div>
+
+    <!-- 3. 設定 type="text/babel" -->
+    <script type="text/babel">
+        // 從全域變數獲取 React 功能
+        const { useState, useEffect, useMemo, useRef } = React;
+        
+        // --- 圖示組件 ---
+        const Icon = ({ name, size = 18, className = "" }) => {
+            const icons = {
+                mapPin: <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>,
+                mapPinDot: <circle cx="12" cy="10" r="3"></circle>,
+                calendar: <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>,
+                calendarLine: <line x1="16" y1="2" x2="16" y2="6"></line>,
+                calendarLine2: <line x1="8" y1="2" x2="8" y2="6"></line>,
+                calendarLine3: <line x1="3" y1="10" x2="21" y2="10"></line>,
+                clock: <circle cx="12" cy="12" r="10"></circle>,
+                clockHand: <polyline points="12 6 12 12 16 14"></polyline>,
+                arrowRight: <line x1="5" y1="12" x2="19" y2="12"></line>,
+                arrowRightTip: <polyline points="12 5 19 12 12 19"></polyline>,
+                heart: <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>,
+                euro: <path d="M4 10h12"></path>,
+                euro2: <path d="M4 14h9"></path>,
+                euroCurve: <path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"></path>,
+                bed: <path d="M2 4v16"></path>,
+                bed2: <path d="M2 8h18a2 2 0 0 1 2 2v10"></path>,
+                bed3: <path d="M2 17h20"></path>,
+                bed4: <path d="M6 8v9"></path>,
+                star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>,
+                train: <rect x="2" y="5" width="20" height="14" rx="2"></rect>,
+                trainLine: <line x1="2" y1="10" x2="22" y2="10"></line>,
+                trainWheel1: <line x1="7" y1="15" x2="7.01" y2="15"></line>,
+                trainWheel2: <line x1="11" y1="15" x2="11.01" y2="15"></line>,
+                plane: <path d="M22 2L2 9.5l9 3 2.5 7.5L16 14l5-4z"></path>,
+                cat: <path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7 .58 8a10 10 0 0 1 0 4c-1 1 .82 7.42-.58 8-1.4.58-4.64-.26-6.42-2.26a9.84 9.84 0 0 1-4 0c-1.78 2-5.02 2.84-6.42 2.26-1.4-.58.42-7-.58-8a10 10 0 0 1 0-4c1-1-.82-7.42.58-8 1.4-.58 4.64.26 6.42 2.26.65-.17 1.33-.26 2-.26z"></path>,
+                eye: <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>,
+                eyeCircle: <circle cx="12" cy="12" r="3"></circle>,
+                eyeOff: <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>,
+                eyeOffLine: <line x1="1" y1="1" x2="23" y2="23"></line>,
+                edit: <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>,
+                editPen: <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>,
+                trash: <polyline points="3 6 5 6 21 6"></polyline>,
+                trashBin: <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>,
+                plus: <line x1="12" y1="5" x2="12" y2="19"></line>,
+                plusH: <line x1="5" y1="12" x2="19" y2="12"></line>,
+                check: <polyline points="20 6 9 17 4 12"></polyline>,
+                refresh: <polyline points="23 4 23 10 17 10"></polyline>,
+                refreshArrow: <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>,
+                sun: <circle cx="12" cy="12" r="5"></circle>,
+                sunRays: <path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>,
+                chevronDown: <polyline points="6 9 12 15 18 9"></polyline>,
+                clipboard: <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>,
+                clipboardTop: <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>,
+                shoppingBag: <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>,
+                shoppingLine: <line x1="3" y1="6" x2="21" y2="6"></line>,
+                shoppingCurve: <path d="M16 10a4 4 0 0 1-8 0"></path>,
+                share: <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>,
+                shareArrow: <polyline points="16 6 12 2 8 6"></polyline>,
+                shareLine: <line x1="12" y1="2" x2="12" y2="15"></line>,
+                cloud: <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>,
+                save: <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>,
+                saveDisk: <polyline points="17 21 17 13 7 13 7 21"></polyline>,
+                saveLine: <polyline points="7 3 7 8 15 8"></polyline>,
+                offline: <path d="M1 1l22 22M18.36 10a8 8 0 0 1 9 9m-9-9a8 8 0 0 0-1.26.1M9 20h9a5 5 0 0 0 0-10"></path>
+            };
+
+            const getPath = (n) => {
+                if (n === 'mapPin') return React.createElement(React.Fragment, null, icons.mapPin, icons.mapPinDot);
+                if (n === 'calendar') return React.createElement(React.Fragment, null, icons.calendar, icons.calendarLine, icons.calendarLine2, icons.calendarLine3);
+                if (n === 'clock') return React.createElement(React.Fragment, null, icons.clock, icons.clockHand);
+                if (n === 'arrowRight') return React.createElement(React.Fragment, null, icons.arrowRight, icons.arrowRightTip);
+                if (n === 'euro') return React.createElement(React.Fragment, null, icons.euro, icons.euro2, icons.euroCurve);
+                if (n === 'bed') return React.createElement(React.Fragment, null, icons.bed, icons.bed2, icons.bed3, icons.bed4);
+                if (n === 'train') return React.createElement(React.Fragment, null, icons.train, icons.trainLine, icons.trainWheel1, icons.trainWheel2);
+                if (n === 'eye') return React.createElement(React.Fragment, null, icons.eye, icons.eyeCircle);
+                if (n === 'eyeOff') return React.createElement(React.Fragment, null, icons.eyeOff, icons.eyeOffLine);
+                if (n === 'edit') return React.createElement(React.Fragment, null, icons.edit, icons.editPen);
+                if (n === 'trash') return React.createElement(React.Fragment, null, icons.trash, icons.trashBin);
+                if (n === 'plus') return React.createElement(React.Fragment, null, icons.plus, icons.plusH);
+                if (n === 'refresh') return React.createElement(React.Fragment, null, icons.refresh, icons.refreshArrow);
+                if (n === 'sun') return React.createElement(React.Fragment, null, icons.sun, icons.sunRays);
+                if (n === 'chevronDown') return icons.chevronDown;
+                if (n === 'clipboard') return React.createElement(React.Fragment, null, icons.clipboard, icons.clipboardTop);
+                if (n === 'shopping') return React.createElement(React.Fragment, null, icons.shoppingBag, icons.shoppingLine, icons.shoppingCurve);
+                if (n === 'share') return React.createElement(React.Fragment, null, icons.share, icons.shareArrow, icons.shareLine);
+                if (n === 'cloud') return icons.cloud;
+                if (n === 'save') return React.createElement(React.Fragment, null, icons.save, icons.saveDisk, icons.saveLine);
+                if (n === 'offline') return React.createElement(React.Fragment, null, icons.cloud, React.createElement("line", {x1:"2", y1:"2", x2:"22", y2:"22"}));
+                return icons[n];
+            };
+
+            return React.createElement(
+                "svg",
+                {
+                    xmlns: "http://www.w3.org/2000/svg",
+                    width: size,
+                    height: size,
+                    viewBox: "0 0 24 24",
+                    fill: "none",
+                    stroke: "currentColor",
+                    strokeWidth: "2",
+                    strokeLinecap: "round",
+                    strokeLinejoin: "round",
+                    className: className
+                },
+                getPath(name)
+            );
+        };
+
+        const cityCoordinates = {
+            Departure: { lat: 25.03, lon: 121.56, name: "Taipei", avgTemp: "18-22°C" },
+            Budapest: { lat: 47.49, lon: 19.04, name: "Budapest", avgTemp: "3-11°C" },
+            Vienna: { lat: 48.20, lon: 16.37, name: "Vienna", avgTemp: "2-10°C" },
+            LakeDistrict: { lat: 47.71, lon: 13.62, name: "Bad Ischl", avgTemp: "0-9°C" }, 
+            CKTown: { lat: 48.81, lon: 14.31, name: "Cesky Krumlov", avgTemp: "1-8°C" },
+            Prague: { lat: 50.07, lon: 14.43, name: "Prague", avgTemp: "2-9°C" }
+        };
+
+        const defaultItineraryData = {
+            Departure: {
+                city: "行前準備 & 台北出發",
+                label: "準備 & 啟程",
+                color: "from-slate-700 to-slate-900",
+                bg: "bg-slate-50",
+                text: "text-slate-700",
+                border: "border-slate-200",
+                description: "萬全準備與蜜月之旅的起點。",
+                days: [
+                    {
+                        day: "Pre-Trip",
+                        date: "出發前",
+                        title: "行前準備清單",
+                        imgKeyword: "travel planning passport money",
+                        highlights: [
+                            "購買歐洲上網網卡 (eSIM 或實體卡)",
+                            "投保旅遊平安險 + 不便險 (⚠️ 建議包含申根證明)",
+                            "檢查護照效期 (⚠️ 需離境日算起 6 個月以上)",
+                            "準備歐元現金與信用卡 (建議開通海外提款)",
+                            "預訂 CK Shuttle (庫倫洛夫接駁)"
+                        ],
+                        stay: "溫暖的家",
+                        transport: "N/A",
+                        costs: [
+                            { label: "網卡 (2人)", value: "3,000", type: "TWD_Prep", amount: 3000 },
+                            { label: "保險 (2人)", value: "6,000", type: "TWD_Prep", amount: 6000 },
+                            { label: "其他雜支", value: "5,000", type: "TWD_Prep", amount: 5000 }
+                        ]
+                    },
+                    {
+                        day: "Day 0",
+                        date: "2026/3/5 (四)",
+                        title: "出發：台北 → 杜拜轉機",
+                        imgKeyword: "Emirates airline first class",
+                        highlights: [
+                            "前往桃園機場，準備開啟蜜月之旅",
+                            "搭乘阿聯酋航空 (Emirates) 豪華客機",
+                            "✈️ 經杜拜 (Dubai) 轉機，前往維也納 (Vienna)",
+                            "期待：體驗中東風情機場與機上設施"
+                        ],
+                        stay: "機上休息",
+                        transport: "阿聯酋航空 (時間待補)",
+                        costs: [
+                            { label: "機票 (單人)", value: "32,655", type: "TWD_Flight", amount: 32655 },
+                            { label: "餐費", value: "機上供餐", type: "EUR_Food", amount: 0 }
+                        ]
+                    }
+                ]
+            },
+            Budapest: {
+                city: "匈牙利 布達佩斯",
+                label: "布達佩斯",
+                color: "from-rose-500 to-pink-600",
+                bg: "bg-rose-50",
+                text: "text-rose-700",
+                border: "border-rose-200",
+                description: "溫泉與夜景之都，多瑙河畔的浪漫起點。",
+                days: [
+                    {
+                        day: "Day 1",
+                        date: "2026/3/6 (五)",
+                        title: "抵達與初見多瑙河",
+                        imgKeyword: "Budapest parliament night river",
+                        highlights: [
+                            "抵達維也納機場，轉乘 FlixBus 直達 Budapest Népliget",
+                            "💡 建議：購買 72小時交通卡 (Travel Card)，可隨上隨下公車/地鐵，非常方便！",
+                            "傍晚：漫步多瑙河佩斯側，欣賞鎖鏈橋夜景",
+                            "🍽️ 必吃晚餐：Menza Étterem 或 Gettó Gulyás (⚠️ 強烈建議2週前訂位)"
+                        ],
+                        stay: "Three Corners Lifestyle Hotel",
+                        transport: "FlixBus (維也納機場 → Népliget)",
+                        costs: [
+                            { label: "住宿 (4晚總計)", value: "14,895", type: "TWD_Hotel", amount: 14895 },
+                            { label: "機場跨國巴", value: "20 EUR", type: "EUR_Transport", amount: 20 },
+                            { label: "72h交通卡(2人)", value: "28 EUR", type: "EUR_Transport", amount: 28 },
+                            { label: "餐費(含酒水)", value: "70 EUR", type: "EUR_Food", amount: 70 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    },
+                    {
+                        day: "Day 2",
+                        date: "2026/3/7 (六)",
+                        title: "布達區的浪漫與輝煌",
+                        imgKeyword: "Fisherman's Bastion Budapest",
+                        highlights: [
+                            "🏰 上午：城堡山區 (交通: 巴士16號或纜車 | 🎟️ 漁人堡改為免費區參觀)",
+                            "🍰 下午：Ruszwurm Confectionery 百年蛋糕 (⚠️ 需現場排隊)",
+                            "✨ 蜜月必做：多瑙河晚宴遊船 (⚠️ 需提前1-2個月預訂)",
+                            "晚餐：遊船上享用，省下一餐"
+                        ],
+                        stay: "Three Corners Lifestyle Hotel",
+                        transport: "市區地鐵/巴士 (使用交通卡)",
+                        costs: [
+                            { label: "市區交通", value: "0 EUR", type: "EUR_Transport", amount: 0 },
+                            { label: "晚宴遊船", value: "120 EUR", type: "EUR_Activity", amount: 120 },
+                            { label: "午餐+午茶", value: "40 EUR", type: "EUR_Food", amount: 40 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    },
+                    {
+                        day: "Day 3",
+                        date: "2026/3/8 (日)",
+                        title: "佩斯區文化與溫泉放鬆",
+                        imgKeyword: "Széchenyi Thermal Bath",
+                        highlights: [
+                            "🏛 上午：國會大廈 (外觀拍照，省去內部導覽)",
+                            "🍴 必吃輕食：**中央市場 (Central Market Hall)** 二樓的 Lángos (炸餅)，便宜飽足！",
+                            "👁 下午：聖伊什特萬聖殿 (外觀拍照)",
+                            "♨️ 蜜月體驗：塞切尼溫泉 (交通: 地鐵M1 | 🎟️ 兩人門票合計 €66)"
+                        ],
+                        stay: "Three Corners Lifestyle Hotel",
+                        transport: "市區地鐵/步行 (使用交通卡)",
+                        costs: [
+                            { label: "市區交通", value: "0 EUR", type: "EUR_Transport", amount: 0 },
+                            { label: "溫泉門票(2人)", value: "66 EUR", type: "EUR_Activity", amount: 66 },
+                            { label: "餐費(市場+晚餐)", value: "60 EUR", type: "EUR_Food", amount: 60 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    },
+                    {
+                        day: "Day 4",
+                        date: "2026/3/9 (一)",
+                        title: "猶太區與廢墟酒吧氛圍",
+                        imgKeyword: "Budapest ruin bar",
+                        highlights: [
+                            "上午：煙草街會堂 (外觀拍照)",
+                            "🍽️ 午餐：Mazel Tov (⚠️ 網美餐廳，務必提前訂位)",
+                            "下午：漫遊猶太區巷弄，尋找街頭塗鴉",
+                            "🍸 晚上：Szimpla Kert 廢墟酒吧 (交通: 步行 | ⚠️ 晚上人多需排隊)"
+                        ],
+                        stay: "Three Corners Lifestyle Hotel",
+                        transport: "市區地鐵/步行 (使用交通卡)",
+                        costs: [
+                            { label: "市區交通", value: "0 EUR", type: "EUR_Transport", amount: 0 },
+                            { label: "餐費(含酒水)", value: "80 EUR", type: "EUR_Food", amount: 80 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    }
+                ]
+            },
+            Vienna: {
+                city: "奧地利 維也納",
+                label: "維也納",
+                color: "from-amber-500 to-orange-600",
+                bg: "bg-amber-50",
+                text: "text-amber-700",
+                border: "border-amber-200",
+                description: "音樂、皇室與世界遺產咖啡館的優雅。",
+                days: [
+                    {
+                        day: "Day 5",
+                        date: "2026/3/10 (二)",
+                        title: "移動至維也納 & 咖啡館文化",
+                        imgKeyword: "RegioJet train Vienna",
+                        highlights: [
+                            "🚂 移動：前往布達佩斯車站，搭乘 RegioJet 火車前往維也納 (預計 3-4 小時)",
+                            "💡 建議：抵達後直接購買 72小時交通卡，維也納查票很勤，買卡最安心！",
+                            "下午：聖史蒂芬大教堂 (南塔) & 格拉本大街漫步",
+                            "☕️ 下午茶：中央咖啡館 Café Central (⚠️ 需現場排隊)",
+                            "🍜 晚餐：**Ra'mien** (泰式/中式大碗麵)"
+                        ],
+                        stay: "Premier Inn Wien City Hauptbahnhof",
+                        transport: "RegioJet 火車 + 地鐵",
+                        costs: [
+                            { label: "RegioJet(2人)", value: "40 EUR", type: "EUR_Transport", amount: 40 },
+                            { label: "72h交通卡(2人)", value: "35 EUR", type: "EUR_Transport", amount: 35 },
+                            { label: "住宿 (3晚總計)", value: "11,373", type: "TWD_Hotel", amount: 11373 },
+                            { label: "餐費", value: "70 EUR", type: "EUR_Food", amount: 70 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    },
+                    {
+                        day: "Day 6",
+                        date: "2026/3/11 (三)",
+                        title: "皇宮花園漫遊與絕美圖書館",
+                        imgKeyword: "Austrian National Library State Hall",
+                        highlights: [
+                            "👑 上午：美泉宮 (Schönbrunn) - 參觀免費後花園與海神噴泉 (不進宮殿)",
+                            "💡 午餐輕食：**Billa / Spar** 超市的 **Heiße Theke** (熱食區)",
+                            "📚 下午：奧地利國家圖書館 (State Hall) (🎟️ 入內參觀世界最美圖書館)",
+                            "🎵 晚上：維也納國家歌劇院/金色大廳 (外觀拍照)",
+                            "📝 交通備註：使用交通卡搭乘地鐵 U4 線前往美泉宮"
+                        ],
+                        stay: "Premier Inn Wien City Hauptbahnhof",
+                        transport: "市區交通 (使用交通卡)",
+                        costs: [
+                            { label: "市區交通", value: "0 EUR", type: "EUR_Transport", amount: 0 },
+                            { label: "圖書館門票(2人)", value: "20 EUR", type: "EUR_Activity", amount: 20 },
+                            { label: "餐費", value: "60 EUR", type: "EUR_Food", amount: 60 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    },
+                    {
+                        day: "Day 7",
+                        date: "2026/3/12 (四)",
+                        title: "美景宮花園與摩天輪浪漫",
+                        imgKeyword: "Prater park Vienna",
+                        highlights: [
+                            "🖼 上午：美景宮 Belvedere (參觀免費花園，看外觀)",
+                            "🍽️ 必吃午餐：Figlmüller 炸豬排 (⚠️ 提前3-4週預訂)",
+                            "🎡 浪漫推薦：普拉特遊樂園百年摩天輪 (🎟️ 現場購票 €13.5)",
+                            "晚餐：Nordsee 海鮮快餐"
+                        ],
+                        stay: "Premier Inn Wien City Hauptbahnhof",
+                        transport: "地鐵/電車 (使用交通卡)",
+                        costs: [
+                            { label: "摩天輪", value: "13.5 EUR", type: "EUR_Activity", amount: 13.5 },
+                            { label: "市區交通", value: "0 EUR", type: "EUR_Transport", amount: 0 },
+                            { label: "餐費", value: "80 EUR", type: "EUR_Food", amount: 80 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    }
+                ]
+            },
+            LakeDistrict: {
+                city: "奧地利 湖區",
+                label: "湖區 & 溫泉",
+                color: "from-emerald-500 to-teal-600",
+                bg: "bg-emerald-50",
+                text: "text-emerald-700",
+                border: "border-emerald-200",
+                description: "真善美的山水畫，法蘭茲約瑟夫皇帝的避暑勝地。",
+                days: [
+                    {
+                        day: "Day 8",
+                        date: "2026/3/13 (五)",
+                        title: "移動至溫泉小鎮 巴德伊舍",
+                        imgKeyword: "Bad Ischl Austria",
+                        highlights: [
+                            "移動日：前往茜茜公主訂婚的小鎮 - 巴德伊舍",
+                            "交通細節：維也納總站搭 Railjet 到 Attnang-Puchheim，轉 REX 區間車",
+                            "下午：漫步特勞恩河畔，享受寧靜",
+                            "☕️ 下午茶：Café Zauner (現場候位)",
+                            "晚餐：超市採買 + 泡麵大餐 (公寓有廚房機率高)"
+                        ],
+                        stay: "Im Kurpark (巴德伊舍)",
+                        transport: "ÖBB Railjet + REX (火車轉乘)",
+                        costs: [
+                            { label: "跨城市火車", value: "60 EUR", type: "EUR_Transport", amount: 60 },
+                            { label: "住宿 (2晚總計)", value: "8,521", type: "TWD_Hotel", amount: 8521 },
+                            { label: "餐費(超市+午茶)", value: "50 EUR", type: "EUR_Food", amount: 50 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    },
+                    {
+                        day: "Day 9",
+                        date: "2026/3/14 (六)",
+                        title: "沃爾夫岡湖與登山火車",
+                        imgKeyword: "Schafbergbahn train",
+                        highlights: [
+                            "🚌 交通：搭乘 Postbus 546 前往 St. Wolfgang",
+                            "🚂 必去：夏夫堡登山火車 (⚠️ 3月視天氣營運，若停駛改遊船)",
+                            "備案：沃爾夫岡湖遊船 (現場購票)",
+                            "午餐：湖畔餐廳"
+                        ],
+                        stay: "Im Kurpark (巴德伊舍)",
+                        transport: "Postbus 546 往返",
+                        costs: [
+                            { label: "區域公車", value: "12 EUR", type: "EUR_Transport", amount: 12 },
+                            { label: "登山火車/船", value: "52 EUR", type: "EUR_Activity", amount: 52 },
+                            { label: "餐費", value: "70 EUR", type: "EUR_Food", amount: 70 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    },
+                    {
+                        day: "Day 10",
+                        date: "2026/3/15 (日)",
+                        title: "哈修塔特與戈紹湖",
+                        imgKeyword: "Hallstatt lake morning",
+                        highlights: [
+                            "🚌 交通：搭乘 Postbus 542 轉 543 至 Hallstatt",
+                            "🌲 秘境：戈紹湖 Gosausee (⚠️ 建議查好回程時刻)",
+                            "傍晚：享受團客散去後的寧靜哈修塔特",
+                            "晚餐：簡單吃或自備輕食 (景區餐廳貴，可自備泡麵)"
+                        ],
+                        stay: "Heritage Hotel Hallstatt (面湖)",
+                        transport: "Postbus 542/543",
+                        costs: [
+                            { label: "區域公車", value: "20 EUR", type: "EUR_Transport", amount: 20 },
+                            { label: "住宿 (1晚)", value: "10,124", type: "TWD_Hotel", amount: 10124 },
+                            { label: "餐費", value: "60 EUR", type: "EUR_Food", amount: 60 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    }
+                ]
+            },
+            CKTown: {
+                city: "捷克 CK小鎮",
+                label: "CK 小鎮",
+                color: "from-orange-700 to-red-800",
+                bg: "bg-orange-50",
+                text: "text-orange-900",
+                border: "border-orange-200",
+                description: "庫倫洛夫 (Český Krumlov)，被河灣包圍的中世紀童話。",
+                days: [
+                    {
+                        day: "Day 11",
+                        date: "2026/3/16 (一)",
+                        title: "哈修塔特晨光 & 移動至CK小鎮",
+                        imgKeyword: "Cesky Krumlov aerial",
+                        highlights: [
+                            "🌅 絕景：哈修塔特晨霧",
+                            "⭐️ 必去：哈修塔特天空步道 Skywalk (建議現場購票)",
+                            "💀 文化體驗：人骨教堂 Bone House",
+                            "中午：CK Shuttle (⚠️ 務必提前預訂)",
+                            "🍽️ 必吃晚餐：地窖餐廳 Krčma v Šatlavské ulici (⚠️ 提前 Email 預訂)",
+                            "💡 小費：捷克習慣給 10% 小費，離巴士站步行約 13 分鐘，建議輕裝或預約接駁"
+                        ],
+                        stay: "Pension Nostalgie (舊城區民宿)",
+                        transport: "CK Shuttle (共乘專車)",
+                        costs: [
+                            { label: "CK Shuttle", value: "156 EUR", type: "EUR_Transport", amount: 156 },
+                            { label: "纜車/門票", value: "45 EUR", type: "EUR_Activity", amount: 45 },
+                            { label: "住宿 (1晚)", value: "2,689", type: "TWD_Hotel", amount: 2689 },
+                            { label: "餐費(地窖餐廳)", value: "70 EUR", type: "EUR_Food", amount: 70 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    },
+                    {
+                        day: "Day 12",
+                        date: "2026/3/17 (二)",
+                        title: "城堡巡禮 & 移動至布拉格",
+                        imgKeyword: "Prague Old Town Square",
+                        highlights: [
+                            "上午：CK 城堡彩繪塔 (🎟️ 現場購票登塔)",
+                            "下午：移動至布拉格 (交通: FlixBus 巴士 | ⚠️ 提前訂票)",
+                            "小吃：路邊買熱騰騰肉桂捲 (Trdelník)",
+                            "🍜 亞洲胃：**Bistro Topinka** 或當地越南小館"
+                        ],
+                        stay: "The Viaduct - Suites & More (含早餐)",
+                        transport: "CK → 布拉格 (FlixBus)",
+                        costs: [
+                            { label: "跨城巴士", value: "30 EUR", type: "EUR_Transport", amount: 30 },
+                            { label: "彩繪塔門票", value: "8 EUR", type: "EUR_Activity", amount: 8 },
+                            { label: "住宿 (3晚總計)", value: "16,893", type: "TWD_Hotel", amount: 16893 },
+                            { label: "餐費", value: "50 EUR", type: "EUR_Food", amount: 50 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    }
+                ]
+            },
+            Prague: {
+                city: "捷克 布拉格",
+                label: "布拉格 & 回程",
+                color: "from-purple-600 to-indigo-700",
+                bg: "bg-purple-50",
+                text: "text-purple-800",
+                border: "border-purple-200",
+                description: "千塔之城的神祕，與美好的蜜月句點。",
+                days: [
+                    {
+                        day: "Day 13",
+                        date: "2026/3/18 (三)",
+                        title: "城堡區免費漫遊 & 查理大橋",
+                        imgKeyword: "Charles Bridge Prague",
+                        highlights: [
+                            "💡 建議：購買 72小時交通卡 (約13歐/人)，可隨上隨下電車與纜車，爬城堡山不腿軟！",
+                            "🏰 上午：布拉格城堡 (進入城堡區免費，僅在外部庭院參觀拍照)",
+                            "漫步：必走查理大橋 (Charles Bridge) (⚠️ 小心扒手)",
+                            "放鬆：橋下康帕島與列儂牆塗鴉",
+                            "🍜 必吃輕食：**Remember Vietnamese** (布拉格越南河粉超道地！)"
+                        ],
+                        stay: "The Viaduct - Suites & More (含早餐)",
+                        transport: "地鐵/電車/步行 (使用交通卡)",
+                        costs: [
+                            { label: "72h交通卡(2人)", value: "26 EUR", type: "EUR_Transport", amount: 26 },
+                            { label: "門票", value: "0 EUR", type: "EUR_Activity", amount: 0 },
+                            { label: "餐費", value: "50 EUR", type: "EUR_Food", amount: 50 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    },
+                    {
+                        day: "Day 14",
+                        date: "2026/3/19 (四)",
+                        title: "佩特任山與舊城區",
+                        imgKeyword: "Prague rooftop view",
+                        highlights: [
+                            "上午：佩特任山纜車 (🎟️ 使用交通卡免費搭乘，可俯瞰布拉格全景)",
+                            "下午：漫步舊城廣場 (Old Town Square) 天文鐘",
+                            "🍽 蜜月晚餐：預約景觀餐廳 (⚠️ 建議提前1個月訂位，這餐吃好點！)",
+                            "💡 午餐輕食：**Sisters Bistro** (捷克傳統開面三明治 Chlebíčky)"
+                        ],
+                        stay: "The Viaduct - Suites & More (含早餐)",
+                        transport: "纜車/地鐵 (使用交通卡)",
+                        costs: [
+                            { label: "纜車(含在卡內)", value: "0 EUR", type: "EUR_Transport", amount: 0 },
+                            { label: "餐費(含大餐)", value: "90 EUR", type: "EUR_Food", amount: 90 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    },
+                    {
+                        day: "Day 15",
+                        date: "2026/3/20 (五)",
+                        title: "告別布拉格 & 前往機場",
+                        imgKeyword: "Prague charming cobblestone street old town historic buildings", 
+                        highlights: [
+                            "最後採買：菠丹妮香氛皂、蔓菲蘿、Koh-i-noor 色鉛筆",
+                            "下午：整理行囊，前往布拉格機場 (交通: Uber 或 機場巴士)",
+                            "搭機：布拉格 → 杜拜 (轉機)"
+                        ],
+                        stay: "機上休息",
+                        transport: "前往機場 & 飛機",
+                        costs: [
+                            { label: "機票", value: "已含", type: "Included", amount: 0 },
+                            { label: "機場交通", value: "25 EUR", type: "EUR_Transport", amount: 25 },
+                            { label: "餐費", value: "20 EUR", type: "EUR_Food", amount: 20 },
+                            { label: "小費雜支", value: "10 EUR", type: "EUR_Tips", amount: 10 }
+                        ]
+                    },
+                    {
+                        day: "Day 16",
+                        date: "2026/3/21 (六)",
+                        title: "抵達溫暖的家",
+                        imgKeyword: "cute calico cat white chest brown ears sitting waiting at home sweet", 
+                        highlights: [
+                            "杜拜 → 台北 (阿聯酋航空)",
+                            "平安抵達台灣，結束 17 天浪漫蜜月之旅",
+                            "🐈 貓咪在等門：歡迎回家！",
+                            "帶著滿滿回憶與戰利品回家 ❤️"
+                        ],
+                        stay: "溫暖的家",
+                        transport: "機場接送/捷運",
+                        costs: [
+                            { label: "回憶", value: "無價", type: "Priceless", amount: 0 }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        const ItineraryApp = () => {
+            const [activeTab, setActiveTab] = useState('Departure'); 
+            const [showBudget, setShowBudget] = useState(false);
+            const [showBudgetDetail, setShowBudgetDetail] = useState(false);
+            const [isEditMode, setIsEditMode] = useState(false);
+            const [itineraryData, setItineraryData] = useState(defaultItineraryData);
+            const [totalBudget, setTotalBudget] = useState(240000);
+            
+            // 氣象狀態
+            const [weather, setWeather] = useState(null);
+            const [loadingWeather, setLoadingWeather] = useState(false);
+            const [copySuccess, setCopySuccess] = useState(false);
+            const [tripId, setTripId] = useState(null);
+
+            // 匯率狀態
+            const [exchangeRate, setExchangeRate] = useState(35); // 預設 35
+            const [loadingRate, setLoadingRate] = useState(false);
+
+            // --- 1. 僅保留本機讀取 ---
+            useEffect(() => {
+                const init = async () => {
+                    // 生成一個隨機 ID 僅供本地識別用
+                    let currentTripId = localStorage.getItem('my_trip_id');
+                    if (!currentTripId) {
+                        currentTripId = crypto.randomUUID().substring(0, 8);
+                        localStorage.setItem('my_trip_id', currentTripId);
+                    }
+                    setTripId(currentTripId);
+
+                    // 嘗試讀取本地備份資料
+                    const localData = localStorage.getItem(`itinerary_${currentTripId}`);
+                    const localBudget = localStorage.getItem(`budget_${currentTripId}`);
+                    
+                    if (localData) {
+                        try {
+                            setItineraryData(JSON.parse(localData));
+                        } catch(e) { console.error("Local data parse error", e); }
+                    }
+                    if (localBudget) {
+                        setTotalBudget(parseInt(localBudget));
+                    }
+                };
+                init();
+            }, []);
+
+            // --- 2. 僅保留本機儲存 (移除雲端寫入) ---
+            const debouncedSave = useMemo(() => {
+                // 這裡只負責存 Local Storage
+                return (data, budget) => {
+                    if (tripId) {
+                        localStorage.setItem(`itinerary_${tripId}`, JSON.stringify(data));
+                        localStorage.setItem(`budget_${tripId}`, budget.toString());
+                    }
+                };
+            }, [tripId]);
+
+            useEffect(() => {
+                if (tripId) {
+                    debouncedSave(itineraryData, totalBudget);
+                }
+            }, [itineraryData, totalBudget, debouncedSave, tripId]);
+
+
+            // --- 氣象 API 查詢 ---
+            useEffect(() => {
+                const fetchWeather = async () => {
+                    const coords = cityCoordinates[activeTab];
+                    if (!coords || coords.avgTemp === 'N/A') {
+                        setWeather(null);
+                        return;
+                    }
+                    
+                    setLoadingWeather(true);
+                    try {
+                        const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current_weather=true`);
+                        const data = await response.json();
+                        setWeather({
+                            temp: data.current_weather.temperature,
+                            code: data.current_weather.weathercode,
+                            avg: coords.avgTemp
+                        });
+                    } catch (error) {
+                        console.error("Weather fetch failed", error);
+                        setWeather(null);
+                    } finally {
+                        setLoadingWeather(false);
+                    }
+                };
+                
+                fetchWeather();
+            }, [activeTab]);
+
+            // --- 匯率 API 查詢 ---
+            useEffect(() => {
+                const fetchExchangeRate = async () => {
+                    setLoadingRate(true);
+                    try {
+                        const response = await fetch('https://api.exchangerate-api.com/v4/latest/EUR');
+                        const data = await response.json();
+                        if (data && data.rates && data.rates.TWD) {
+                            setExchangeRate(data.rates.TWD);
+                        }
+                    } catch (error) {
+                        console.error("Exchange rate fetch failed, using default 35", error);
+                    } finally {
+                        setLoadingRate(false);
+                    }
+                };
+                fetchExchangeRate();
+            }, []);
+
+            // --- 財務計算邏輯 (使用即時匯率) ---
+            const financialSummary = useMemo(() => {
+                let categories = { flight: 0, hotel: 0, transport: 0, food: 0, activity: 0, tips: 0, prep: 0 };
+                
+                Object.values(itineraryData).forEach(city => {
+                    city.days.forEach(day => {
+                        day.costs.forEach(cost => {
+                            const amount = Number(cost.amount) || 0;
+                            if (cost.type === 'TWD_Flight') categories.flight += amount * 2; 
+                            else if (cost.type === 'TWD_Hotel') categories.hotel += amount; 
+                            else if (cost.type === 'EUR_Transport') categories.transport += (amount * exchangeRate);
+                            else if (cost.type === 'EUR_Food') categories.food += (amount * exchangeRate);
+                            else if (cost.type === 'EUR_Activity') categories.activity += (amount * exchangeRate);
+                            else if (cost.type === 'EUR_Tips') categories.tips += (amount * exchangeRate);
+                            else if (cost.type === 'TWD_Prep') categories.prep += amount; 
+                        });
+                    });
+                });
+
+                const totalExpenses = Object.values(categories).reduce((a, b) => a + b, 0);
+                const remaining = totalBudget - totalExpenses;
+
+                return { categories, total: totalExpenses, remaining };
+            }, [itineraryData, totalBudget, exchangeRate]);
+
+            const formatMoney = (amount) => {
+                if (showBudget) return `NT$ ${Math.round(amount).toLocaleString()}`;
+                return "NT$ ****";
+            };
+
+            // --- 功能與編輯 handlers ---
+            const handleShare = () => {
+                navigator.clipboard.writeText(window.location.href);
+                setCopySuccess(true);
+                setTimeout(() => setCopySuccess(false), 2000);
+            };
+            
+            const handleExport = () => {
+                const dataStr = JSON.stringify(itineraryData);
+                const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+                const exportFileDefaultName = 'honeymoon_itinerary.json';
+                const linkElement = document.createElement('a');
+                linkElement.setAttribute('href', dataUri);
+                linkElement.setAttribute('download', exportFileDefaultName);
+                linkElement.click();
+            };
+
+            const handleImport = () => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'application/json';
+                input.onchange = e => {
+                    const file = e.target.files[0];
+                    const reader = new FileReader();
+                    reader.readAsText(file, 'UTF-8');
+                    reader.onload = readerEvent => {
+                        const content = readerEvent.target.result;
+                        try {
+                            setItineraryData(JSON.parse(content));
+                            alert("匯入成功！");
+                        } catch (err) {
+                            alert("匯入失敗，檔案格式錯誤");
+                        }
+                    }
+                }
+                input.click();
+            };
+
+            const handleCityChange = (cityKey, field, value) => {
+                setItineraryData(prev => ({ ...prev, [cityKey]: { ...prev[cityKey], [field]: value } }));
+            };
+            const handleDayChange = (cityKey, dayIndex, field, value) => {
+                const newData = { ...itineraryData };
+                newData[cityKey].days[dayIndex][field] = value;
+                setItineraryData(newData);
+            };
+            const handleHighlightChange = (cityKey, dayIndex, hIndex, value) => {
+                const newData = { ...itineraryData };
+                newData[cityKey].days[dayIndex].highlights[hIndex] = value;
+                setItineraryData(newData);
+            };
+            const addHighlight = (cityKey, dayIndex) => {
+                const newData = { ...itineraryData };
+                newData[cityKey].days[dayIndex].highlights.push("新行程...");
+                setItineraryData(newData);
+            };
+            const removeHighlight = (cityKey, dayIndex, hIndex) => {
+                const newData = { ...itineraryData };
+                newData[cityKey].days[dayIndex].highlights.splice(hIndex, 1);
+                setItineraryData(newData);
+            };
+            const handleCostChange = (cityKey, dayIndex, cIndex, field, value) => {
+                const newData = { ...itineraryData };
+                newData[cityKey].days[dayIndex].costs[cIndex][field] = value;
+                setItineraryData(newData);
+            };
+            const addNewDay = (cityKey) => {
+                const newData = { ...itineraryData };
+                newData[cityKey].days.push({
+                    day: `Day New`, date: "日期", title: "新的一天", imgKeyword: "travel bag", highlights: ["新增行程點..."], stay: "住宿地點", transport: "交通方式", costs: [{ label: "預估花費", value: "0", type: "EUR_Food", amount: 0 }]
+                });
+                setItineraryData(newData);
+            };
+            const removeDay = (cityKey, dayIndex) => {
+                if(!confirm("確定要刪除這天行程嗎？")) return;
+                const newData = { ...itineraryData };
+                newData[cityKey].days.splice(dayIndex, 1);
+                setItineraryData(newData);
+            };
+            const resetData = () => {
+                if(confirm("確定要重置所有資料嗎？")) {
+                    setItineraryData(defaultItineraryData);
+                    setTotalBudget(240000);
+                }
+            };
+
+            const tabs = Object.keys(itineraryData);
+            const currentData = itineraryData[activeTab];
+
+            return (
+                <div className="min-h-screen pb-24 relative">
+                    {/* Header Image Area */}
+                    <div className="relative h-80 md:h-[420px] bg-slate-800 overflow-hidden shadow-lg transition-all duration-300">
+                        <img 
+                            src="https://image.pollinations.ai/prompt/romantic%20central%20europe%20travel%20collage%20budapest%20vienna%20prague?width=1200&height=600&nologo=true" 
+                            alt="Header" 
+                            className="w-full h-full object-cover opacity-50"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900 to-transparent"></div>
+                        <div className="absolute bottom-0 left-0 p-6 md:p-10 text-white w-full">
+                            <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-4">
+                                <div>
+                                    <div className="flex items-center gap-2 text-rose-300 mb-2 font-medium tracking-wide">
+                                        <Icon name="heart" size={20} className="fill-current" />
+                                        <span>2026 蜜月之旅</span>
+                                        <span className="flex items-center gap-1 text-xs text-slate-400 ml-2 border border-slate-600 rounded px-2">
+                                            <Icon name="offline" size={12} />
+                                            本機版
+                                        </span>
+                                    </div>
+                                    <h1 className="text-2xl md:text-4xl whitespace-nowrap font-bold mb-2 leading-tight">中歐三國 • 浪漫行旅</h1>
+                                    <div className="flex flex-wrap gap-2 items-center mb-4">
+                                        <p className="text-slate-200 text-sm md:text-lg max-w-2xl opacity-90">
+                                            台北 (阿聯酋) <Icon name="arrowRight" size={14} className="inline mx-1"/> 
+                                            匈牙利 <Icon name="arrowRight" size={14} className="inline mx-1"/> 
+                                            奧地利 <Icon name="arrowRight" size={14} className="inline mx-1"/> 
+                                            捷克
+                                        </p>
+                                        <button 
+                                            onClick={handleShare}
+                                            className="ml-2 flex items-center gap-1 bg-white/20 hover:bg-white/30 text-white text-xs px-3 py-1 rounded-full transition-colors backdrop-blur-sm"
+                                        >
+                                            <Icon name="share" size={12} />
+                                            {copySuccess ? "已複製連結！" : "分享行程"}
+                                        </button>
+                                        {/* 備份按鈕區域 */}
+                                        <button onClick={handleExport} className="flex items-center gap-1 bg-white/20 hover:bg-white/30 text-white text-xs px-3 py-1 rounded-full transition-colors backdrop-blur-sm">
+                                            <Icon name="save" size={12} /> 備份下載
+                                        </button>
+                                        <button onClick={handleImport} className="flex items-center gap-1 bg-white/20 hover:bg-white/30 text-white text-xs px-3 py-1 rounded-full transition-colors backdrop-blur-sm">
+                                            匯入還原
+                                        </button>
+                                    </div>
+                                    
+                                    {/* 天氣小工具 */}
+                                    {weather && (
+                                        <div className="inline-flex items-center gap-3 bg-white/10 backdrop-blur-md rounded-full px-4 py-2 border border-white/20 animate-fade-in mb-2 md:mb-0">
+                                            <Icon name="sun" size={20} className="text-yellow-300" />
+                                            <div>
+                                                <div className="text-xs text-slate-300 uppercase">Weather in {cityCoordinates[activeTab].name}</div>
+                                                <div className="font-bold flex items-center gap-2">
+                                                    <span>{weather.temp}°C (即時)</span>
+                                                    <span className="w-px h-3 bg-white/30"></span>
+                                                    <span className="text-xs font-normal opacity-80">3月均溫: {weather.avg}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* 即時匯率小工具 (新功能) */}
+                                    <div className="inline-flex items-center gap-3 bg-emerald-500/20 backdrop-blur-md rounded-full px-4 py-2 border border-emerald-400/30 animate-fade-in ml-0 md:ml-2">
+                                        <Icon name="euro" size={20} className="text-emerald-300" />
+                                        <div>
+                                            <div className="text-xs text-emerald-100 uppercase">Live Exchange Rate</div>
+                                            <div className="font-bold flex items-center gap-2 text-white">
+                                                <span>1 EUR ≈ {exchangeRate.toFixed(2)} TWD</span>
+                                                {loadingRate && <Icon name="refresh" size={12} className="animate-spin" />}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                {/* 預算儀表板 (可展開) */}
+                                <div className="glass-panel rounded-xl p-4 min-w-[300px] transition-all duration-300">
+                                    <div className="flex justify-between items-center mb-2">
+                                        <div className="text-xs text-slate-300 uppercase tracking-wider font-semibold">財務預估 (即時匯率換算)</div>
+                                        <div className="flex gap-2">
+                                            <button onClick={() => setShowBudgetDetail(!showBudgetDetail)} className="text-slate-300 hover:text-white" title="查看分類明細">
+                                                <Icon name="chevronDown" size={16} className={`transform transition-transform ${showBudgetDetail ? 'rotate-180' : ''}`} />
+                                            </button>
+                                            <button onClick={() => setShowBudget(!showBudget)} className="text-slate-300 hover:text-white" title={showBudget ? "隱藏金額" : "顯示金額"}>
+                                                <Icon name={showBudget ? "eye" : "eyeOff"} size={16} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="space-y-1">
+                                        <div className="flex justify-between items-end">
+                                            <span className="text-sm text-slate-300">總預算</span>
+                                            {isEditMode ? (
+                                                <input type="number" value={totalBudget} onChange={(e) => setTotalBudget(Number(e.target.value))} className="w-24 text-right bg-white/20 text-white rounded px-1" />
+                                            ) : <span className="text-lg font-bold font-mono text-white">{formatMoney(totalBudget)}</span>}
+                                        </div>
+                                        
+                                        {/* 分類明細 (展開時顯示) */}
+                                        {showBudgetDetail && (
+                                            <div className="my-3 pt-2 border-t border-white/10 space-y-1 text-xs">
+                                                <div className="flex justify-between text-slate-300"><span>📋 行前準備</span><span>{formatMoney(financialSummary.categories.prep)}</span></div>
+                                                <div className="flex justify-between text-slate-300"><span>✈️ 機票</span><span>{formatMoney(financialSummary.categories.flight)}</span></div>
+                                                <div className="flex justify-between text-slate-300"><span>🏨 住宿</span><span>{formatMoney(financialSummary.categories.hotel)}</span></div>
+                                                <div className="flex justify-between text-slate-300"><span>🚌 交通</span><span>{formatMoney(financialSummary.categories.transport)}</span></div>
+                                                <div className="flex justify-between text-slate-300"><span>🍽️ 餐飲</span><span>{formatMoney(financialSummary.categories.food)}</span></div>
+                                                <div className="flex justify-between text-slate-300"><span>🎫 門票</span><span>{formatMoney(financialSummary.categories.activity)}</span></div>
+                                                <div className="flex justify-between text-slate-300 font-medium"><span>💸 小費雜支</span><span>{formatMoney(financialSummary.categories.tips)}</span></div>
+                                            </div>
+                                        )}
+
+                                        <div className="h-px bg-white/20 my-2"></div>
+                                        <div className="flex justify-between items-end">
+                                            {/* 購物預算顯示 */}
+                                            <span className="text-sm text-emerald-300 font-medium flex items-center gap-1">
+                                                <Icon name="shopping" size={14} />
+                                                剩餘 / 購物金
+                                            </span>
+                                            <span className="text-xl font-bold font-mono text-emerald-300">{formatMoney(financialSummary.remaining)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Navigation Tabs */}
+                    <div className="sticky top-0 z-30 bg-white shadow-sm border-b border-slate-200 overflow-x-auto hide-scrollbar">
+                        <div className="max-w-4xl mx-auto px-4">
+                            <div className="flex space-x-2 py-3 min-w-max">
+                                {tabs.map((key) => (
+                                    <button
+                                        key={key}
+                                        onClick={() => setActiveTab(key)}
+                                        className={`
+                                            px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 whitespace-nowrap flex items-center gap-2
+                                            ${activeTab === key 
+                                                ? `bg-slate-800 text-white shadow-md transform scale-105` 
+                                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-800'}
+                                        `}
+                                    >
+                                        <Icon name={key === 'Departure' ? 'clipboard' : 'mapPin'} size={14} className={activeTab === key ? "fill-current" : ""} />
+                                        {itineraryData[key].label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Main Content */}
+                    <main className="max-w-4xl mx-auto px-4 py-8">
+                        
+                        {/* Section Header */}
+                        <div className="mb-8 animate-fade-in" key={activeTab}>
+                            <div className={`inline-block px-3 py-1 rounded-md text-sm font-bold bg-gradient-to-r ${currentData.color} text-white mb-3 shadow-sm`}>
+                                {isEditMode ? (
+                                    <input 
+                                        type="text" 
+                                        value={currentData.city}
+                                        onChange={(e) => handleCityChange(activeTab, 'city', e.target.value)}
+                                        className="bg-transparent text-white w-full outline-none border-b border-slate-200"
+                                    />
+                                ) : currentData.city}
+                            </div>
+                            <h2 className="text-2xl md:text-3xl font-bold text-slate-800 mb-2">
+                                {isEditMode ? (
+                                    <textarea 
+                                        value={currentData.description}
+                                        onChange={(e) => handleCityChange(activeTab, 'description', e.target.value)}
+                                        className="w-full bg-slate-100 p-2 rounded text-base"
+                                        rows={2}
+                                    />
+                                ) : currentData.description}
+                            </h2>
+                        </div>
+
+                        {/* Daily Cards */}
+                        <div className="grid gap-8">
+                            {currentData.days.map((dayData, index) => (
+                                <div 
+                                    key={index} 
+                                    className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-lg transition-shadow duration-300 flex flex-col md:flex-row group animate-fade-in relative"
+                                    style={{ animationDelay: `${index * 0.1}s` }}
+                                >
+                                    {isEditMode && (
+                                        <button 
+                                            onClick={() => removeDay(activeTab, index)}
+                                            className="absolute top-2 right-2 z-20 bg-rose-500 text-white p-2 rounded-full hover:bg-rose-600 shadow-md"
+                                            title="刪除這一天"
+                                        >
+                                            <Icon name="trash" size={16} />
+                                        </button>
+                                    )}
+
+                                    {/* Image Section */}
+                                    <div className="md:w-1/3 h-48 md:h-auto relative overflow-hidden bg-slate-200">
+                                        <img 
+                                            src={`https://image.pollinations.ai/prompt/travel%20photography%20${dayData.imgKeyword}?width=600&height=800&nologo=true`}
+                                            alt={dayData.title}
+                                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                                            loading="lazy"
+                                        />
+                                        <div className="absolute top-0 left-0 bg-black/60 text-white px-3 py-1 rounded-br-lg text-sm font-bold backdrop-blur-sm">
+                                            {isEditMode ? (
+                                                <input 
+                                                    value={dayData.day}
+                                                    onChange={(e) => handleDayChange(activeTab, index, 'day', e.target.value)}
+                                                    className="bg-transparent text-white w-16"
+                                                />
+                                            ) : dayData.day}
+                                        </div>
+                                        {isEditMode && (
+                                            <div className="absolute bottom-0 left-0 w-full bg-black/70 p-2">
+                                                <div className="text-xs text-slate-300 mb-1">圖片關鍵字 (英文):</div>
+                                                <input 
+                                                    value={dayData.imgKeyword}
+                                                    onChange={(e) => handleDayChange(activeTab, index, 'imgKeyword', e.target.value)}
+                                                    className="w-full text-xs bg-white/20 text-white rounded px-1"
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Content Section */}
+                                    <div className="p-6 md:w-2/3 flex flex-col justify-between">
+                                        <div>
+                                            <div className="flex items-center gap-2 text-slate-500 text-sm mb-1">
+                                                <Icon name="calendar" size={14} />
+                                                {isEditMode ? (
+                                                    <input 
+                                                        value={dayData.date}
+                                                        onChange={(e) => handleDayChange(activeTab, index, 'date', e.target.value)}
+                                                        className="border-b border-slate-300"
+                                                    />
+                                                ) : <span>{dayData.date}</span>}
+                                            </div>
+                                            <h3 className="text-xl font-bold text-slate-800 mb-4 group-hover:text-rose-600 transition-colors">
+                                                {isEditMode ? (
+                                                    <input 
+                                                        value={dayData.title}
+                                                        onChange={(e) => handleDayChange(activeTab, index, 'title', e.target.value)}
+                                                        className="w-full border-b-2 border-slate-200 focus:border-rose-400 outline-none"
+                                                    />
+                                                ) : dayData.title}
+                                            </h3>
+
+                                            {/* Highlights */}
+                                            <div className="space-y-2 mb-6">
+                                                {dayData.highlights.map((point, idx) => (
+                                                    <div key={idx} className="flex items-start gap-2 text-slate-600 group/item">
+                                                        <div className="mt-1.5 w-1.5 h-1.5 rounded-full bg-rose-400 flex-shrink-0"></div>
+                                                        {isEditMode ? (
+                                                            <div className="flex-1 flex gap-2">
+                                                                <input 
+                                                                    value={point}
+                                                                    onChange={(e) => handleHighlightChange(activeTab, index, idx, e.target.value)}
+                                                                    className="w-full border-b border-slate-200 text-sm"
+                                                                />
+                                                                <button onClick={() => removeHighlight(activeTab, index, idx)} className="text-slate-400 hover:text-rose-500">
+                                                                    <Icon name="trash" size={14} />
+                                                                </button>
+                                                            </div>
+                                                        ) : (
+                                                            <span className="text-sm leading-relaxed">{point}</span>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                                {isEditMode && (
+                                                    <button 
+                                                        onClick={() => addHighlight(activeTab, index)}
+                                                        className="text-xs text-rose-500 flex items-center gap-1 hover:underline mt-2"
+                                                    >
+                                                        <Icon name="plus" size={12} /> 新增行程點
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* Info Footer */}
+                                        <div className={`mt-4 pt-4 border-t border-dashed ${currentData.border} grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm`}>
+                                            
+                                            {/* Hotel */}
+                                            <div className="flex items-start gap-2">
+                                                <div className={`p-1.5 rounded-md ${currentData.bg} ${currentData.text}`}>
+                                                    <Icon name="bed" size={16} />
+                                                </div>
+                                                <div className="w-full">
+                                                    <div className="text-xs text-slate-400 font-medium uppercase">住宿/休息</div>
+                                                    {isEditMode ? (
+                                                        <input 
+                                                            value={dayData.stay}
+                                                            onChange={(e) => handleDayChange(activeTab, index, 'stay', e.target.value)}
+                                                            className="w-full border-b border-slate-200"
+                                                        />
+                                                    ) : <div className="font-medium text-slate-700">{dayData.stay}</div>}
+                                                </div>
+                                            </div>
+
+                                            {/* Transport */}
+                                            <div className="flex items-start gap-2">
+                                                <div className={`p-1.5 rounded-md ${currentData.bg} ${currentData.text}`}>
+                                                    {dayData.transport.includes('飛機') || dayData.transport.includes('阿聯酋') ? <Icon name="plane" size={16} /> : <Icon name="train" size={16} />}
+                                                </div>
+                                                <div className="w-full">
+                                                    <div className="text-xs text-slate-400 font-medium uppercase">交通移動</div>
+                                                    {isEditMode ? (
+                                                        <input 
+                                                            value={dayData.transport}
+                                                            onChange={(e) => handleDayChange(activeTab, index, 'transport', e.target.value)}
+                                                            className="w-full border-b border-slate-200"
+                                                        />
+                                                    ) : <div className="font-medium text-slate-700">{dayData.transport}</div>}
+                                                </div>
+                                            </div>
+
+                                            {/* Cost */}
+                                            <div className="col-span-1 sm:col-span-2 flex items-start gap-2">
+                                                <div className={`p-1.5 rounded-md ${currentData.bg} ${currentData.text}`}>
+                                                    <Icon name="euro" size={16} />
+                                                </div>
+                                                <div className="flex-1">
+                                                    <div className="text-xs text-slate-400 font-medium uppercase">預估花費 (金額請填數字)</div>
+                                                    <div className="flex flex-wrap gap-x-4 gap-y-2 mt-1">
+                                                        {dayData.costs.map((cost, cIdx) => (
+                                                            <span key={cIdx} className={`inline-flex items-center gap-1 bg-slate-50 px-2 py-0.5 rounded border border-slate-100 text-xs text-slate-600 ${isEditMode ? 'w-full sm:w-auto' : ''}`}>
+                                                                {isEditMode ? (
+                                                                    <>
+                                                                        <input 
+                                                                            value={cost.label}
+                                                                            onChange={(e) => handleCostChange(activeTab, index, cIdx, 'label', e.target.value)}
+                                                                            className="w-20 border-b border-slate-300"
+                                                                        />: 
+                                                                        <input 
+                                                                            value={cost.value}
+                                                                            onChange={(e) => handleCostChange(activeTab, index, cIdx, 'value', e.target.value)}
+                                                                            className="w-16 border-b border-slate-300 mx-1"
+                                                                        />
+                                                                        <input 
+                                                                            type="number"
+                                                                            value={cost.amount}
+                                                                            onChange={(e) => handleCostChange(activeTab, index, cIdx, 'amount', Number(e.target.value))}
+                                                                            className="w-16 border-b border-slate-300 bg-slate-100"
+                                                                            placeholder="金額"
+                                                                        />
+                                                                    </>
+                                                                ) : (
+                                                                    <>{cost.label}: <span className="font-semibold text-slate-800">{cost.value}</span></>
+                                                                )}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                            
+                            {/* Add New Day Button */}
+                            {isEditMode && (
+                                <button 
+                                    onClick={() => addNewDay(activeTab)}
+                                    className="w-full py-4 border-2 border-dashed border-slate-300 rounded-2xl text-slate-400 hover:border-slate-500 hover:text-slate-600 hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
+                                >
+                                    <Icon name="plus" size={20} /> 新增一天行程
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Footer Quote */}
+                        <div className="mt-12 text-center text-slate-400 text-sm italic">
+                            "The world is a book and those who do not travel read only one page."
+                        </div>
+                    </main>
+
+                    {/* Floating Action Buttons */}
+                    <div className="fixed bottom-6 right-6 flex flex-col gap-3 z-50">
+                        {isEditMode && (
+                            <button 
+                                onClick={resetData}
+                                className="bg-slate-200 text-slate-600 p-3 rounded-full shadow-lg hover:bg-slate-300 transition-all"
+                                title="重置回預設資料"
+                            >
+                                <Icon name="refresh" size={24} />
+                            </button>
+                        )}
+                        <button 
+                            onClick={() => setIsEditMode(!isEditMode)}
+                            className={`p-4 rounded-full shadow-lg transition-all ${isEditMode ? 'bg-rose-500 text-white rotate-0' : 'bg-slate-800 text-white hover:bg-slate-700'}`}
+                            title={isEditMode ? "完成編輯" : "進入編輯模式"}
+                        >
+                            {isEditMode ? <Icon name="check" size={24} /> : <Icon name="edit" size={24} />}
+                        </button>
+                    </div>
+
+                    {isEditMode && (
+                        <div className="fixed bottom-6 left-6 bg-rose-500 text-white px-4 py-2 rounded-lg shadow-lg z-50 animate-bounce">
+                            ✏️ 編輯模式中 (修改將自動儲存)
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<ItineraryApp />);
+    </script>
+</body>
+</html>
